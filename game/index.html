@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lanterndeep — Three Depths Below the Flood</title>
+<meta name="description" content="An original offline maze game: carry a lantern through three flooded stone depths, gather the ember shards, and open the way out before your oil runs low.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div>
+        <h1>Lanterndeep</h1>
+        <p id="depth-label">Depth I · The Sunken Vestibule</p>
+      </div>
+    </div>
+    <div class="hud-stats" role="status" aria-label="Run statistics">
+      <div class="stat"><span class="stat-label">Time</span><span class="stat-value" id="stat-time">0:00.0</span></div>
+      <div class="stat"><span class="stat-label">Steps</span><span class="stat-value" id="stat-steps">0</span></div>
+      <div class="stat"><span class="stat-label">Mapped</span><span class="stat-value" id="stat-mapped">0%</span></div>
+      <div class="stat shards"><span class="stat-label">Ember shards</span><span class="stat-value" id="stat-shards" aria-label="0 of 3 shards">◇ ◇ ◇</span></div>
+      <div class="stat oil">
+        <span class="stat-label">Lantern oil</span>
+        <span class="oil-track"><span id="oil-fill"></span></span>
+      </div>
+    </div>
+    <nav class="hud-actions">
+      <button id="btn-new" type="button">New run</button>
+      <button id="btn-pause" type="button">Pause</button>
+      <button id="btn-sound" type="button" aria-pressed="true">Sound on</button>
+      <button id="btn-help" type="button">How to play</button>
+    </nav>
+  </header>
+
+  <main id="stage">
+    <section id="board-wrap">
+      <canvas id="board" width="920" height="640" aria-label="The maze. Use arrow keys or W A S D to move, or click a corridor to walk there."></canvas>
+      <div id="toast" hidden></div>
+
+      <div class="overlay" id="overlay-title">
+        <div class="card">
+          <p class="eyebrow">A maze in three depths</p>
+          <h2>Lanterndeep</h2>
+          <p class="lede">The flood took the lower halls a century ago. You are the keeper sent down
+          with one lantern, to gather the three <strong>ember shards</strong> on each depth and
+          unseal the gate before your oil burns low.</p>
+          <ul class="title-points">
+            <li><strong>See</strong> only as far as your lantern reaches — the map fills in as you walk.</li>
+            <li><strong>Gather</strong> every ember shard to unseal the way out, marked in gold.</li>
+            <li><strong>Refill</strong> from oil flasks; a dry lantern shrinks your world to one step.</li>
+          </ul>
+          <div class="card-actions">
+            <button id="btn-start" class="primary" type="button">Light the lantern</button>
+            <button id="btn-title-help" type="button">How to play</button>
+          </div>
+          <p class="fineprint">Arrow keys / WASD to walk · click a corridor to pathfind · P pauses · M mutes</p>
+        </div>
+      </div>
+
+      <div class="overlay" id="overlay-help" hidden>
+        <div class="card">
+          <p class="eyebrow">Keeper's handbook</p>
+          <h2>How to play</h2>
+          <dl class="help-list">
+            <dt>Goal</dt><dd>On each of the three depths, collect all three ember shards, then step through the golden gate. Your run is timed and every step is counted.</dd>
+            <dt>Move</dt><dd>Arrow keys or WASD. Or click any corridor you can see and the keeper will walk the shortest known way there. Swipe works on touch screens.</dd>
+            <dt>Lantern</dt><dd>Oil drains as you walk and slowly with time. Pick up oil flasks to refill. Run dry and your light shrinks — you can still move, but blindly.</dd>
+            <dt>Map</dt><dd>The chart on the right fills in wherever your light has touched. Shards and the gate appear on it once seen.</dd>
+            <dt>Score</dt><dd>Faster, shorter, better-mapped runs score higher. Finishing all three depths ends the run.</dd>
+          </dl>
+          <div class="card-actions"><button id="btn-help-close" class="primary" type="button">Back to the dark</button></div>
+        </div>
+      </div>
+
+      <div class="overlay" id="overlay-level" hidden>
+        <div class="card">
+          <p class="eyebrow" id="level-eyebrow">Depth cleared</p>
+          <h2 id="level-title">The gate sighs open</h2>
+          <p class="lede" id="level-summary"></p>
+          <div class="card-actions"><button id="btn-next" class="primary" type="button">Descend</button></div>
+        </div>
+      </div>
+
+      <div class="overlay" id="overlay-win" hidden>
+        <div class="card">
+          <p class="eyebrow">All three depths cleared</p>
+          <h2>Dawn, at last</h2>
+          <p class="lede">You climb out of the flooded dark with every ember shard accounted for.
+          The lantern gutters, satisfied.</p>
+          <table class="score-table">
+            <tbody>
+              <tr><th>Total time</th><td id="win-time">–</td></tr>
+              <tr><th>Total steps</th><td id="win-steps">–</td></tr>
+              <tr><th>Charted</th><td id="win-mapped">–</td></tr>
+              <tr><th>Score</th><td id="win-score">–</td></tr>
+              <tr><th>Best score</th><td id="win-best">–</td></tr>
+            </tbody>
+          </table>
+          <div class="card-actions"><button id="btn-again" class="primary" type="button">Go down again</button></div>
+        </div>
+      </div>
+
+      <div class="overlay" id="overlay-pause" hidden>
+        <div class="card slim">
+          <h2>Paused</h2>
+          <p class="lede">The water holds its breath.</p>
+          <div class="card-actions"><button id="btn-resume" class="primary" type="button">Resume</button></div>
+        </div>
+      </div>
+    </section>
+
+    <aside id="side">
+      <section class="panel">
+        <h3>Chart of the depth</h3>
+        <canvas id="minimap" width="264" height="196" aria-label="Map of the explored maze"></canvas>
+        <ul class="legend">
+          <li><span class="dot dot-you"></span>You</li>
+          <li><span class="dot dot-shard"></span>Ember shard</li>
+          <li><span class="dot dot-gate"></span>Way out</li>
+          <li><span class="dot dot-oil"></span>Oil flask</li>
+        </ul>
+      </section>
+      <section class="panel">
+        <h3>Objective</h3>
+        <p id="objective">Gather the three ember shards to unseal the gate.</p>
+        <div class="depth-progress" aria-label="Depth progress">
+          <span class="depth-pip" data-depth="0">I</span>
+          <span class="depth-pip" data-depth="1">II</span>
+          <span class="depth-pip" data-depth="2">III</span>
+        </div>
+      </section>
+      <section class="panel keys">
+        <h3>Controls</h3>
+        <p><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</p>
+        <p><kbd>Click</kbd> a corridor to walk there</p>
+        <p><kbd>P</kbd> pause · <kbd>M</kbd> sound · <kbd>R</kbd> restart depth</p>
+      </section>
+    </aside>
+  </main>
+  <footer>An original maze, drawn and sounded entirely in code. No network, no downloads — just you and the dark.</footer>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
