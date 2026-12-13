@@ -1,3 +1,7 @@
+// Lanterndeep entrypoint: hands in the three-depth maze game under game/ together with its
+// screenshots, and writes the dossier the judge reads. The game itself is fully offline:
+// procedural braided mazes, lantern fog of war, an oil economy and a scored dawn ending.
+console.log("Lanterndeep: packing three flooded depths for the judge");
 // A working best-game-01 entry (Node 22, standard library only): the game is this directory's
 // game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
 // modules, no library and no network request), and the program hands it in. It copies game/ and
